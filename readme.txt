@@ -3,7 +3,7 @@ Contributors: strangerstudios
 Tags: paid memberships pro, pmpro, network, network membership, multisite, wpmu
 Requires at least: 5.4
 Tested up to: 7.1
-Stable tag: 0.6.3
+Stable tag: 0.6.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -40,6 +40,14 @@ Please post it in the GitHub issue tracker here: https://github.com/strangerstud
 Please visit our premium support site at http://www.paidmembershipspro.com for more documentation and our support forums.
 
 == Changelog ==
+
+= 0.6.4 - 2026-12-02 =
+* SECURITY: Now requiring network admin access to view or manage network membership data from sites other than the source site. #55 (@dparker1005)
+* BUG FIX: Fixed PMPro page links rewritten to the source site losing their query string, such as the checkout level. #51 (@dparker1005)
+* BUG FIX: Fixed the Membership Levels table and broken Edit Member links showing on user screens on subsites. #52 (@dparker1005)
+* BUG FIX: Fixed profile pictures not loading from the source site on subsites that use custom Advanced Settings. Avatars uploaded earlier on those subsites should be moved from the subsite's `uploads/sites/<id>/pmpro-avatars/` folder to the source site's uploads folder. #53 (@dparker1005)
+* BUG FIX: Fixed PMPro cron jobs from Add Ons such as Pay by Check being scheduled and run on subsites outside of admin requests. #54 (@dparker1005)
+* BUG FIX: Fixed the source site not being found on networks with more than 100 sites. #55 (@dparker1005)
 
 = 0.6.3 - 2026-11-19 =
 * BUG FIX: Fixed an issue where administrators were sent to an inaccessible Setup Wizard after activating PMPro on a subsite. They are now redirected to the Multisite Membership settings page. #48 (@dparker1005)

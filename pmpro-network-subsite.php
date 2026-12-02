@@ -3,7 +3,7 @@
  * Plugin Name: Paid Memberships Pro - Multisite Membership Add On
  * Plugin URI: https://www.paidmembershipspro.com/add-ons/pmpro-network-membership/
  * Description: Centralize membership checkout, login, and admin on the main network site and restrict access to content across all of your subsites.
- * Version: 0.6.3
+ * Version: 0.6.4
  * Author: Paid Memberships Pro
  * Author URI: https://www.paidmembershipspro.com
  * Text Domain: pmpro-network-subsite
@@ -320,7 +320,7 @@ add_action( 'init', 'pmpro_multisite_membership_init', 15 );
  * orders and levels belong to the whole network. On the source site, PMPro's own checks apply.
  * On other sites, only network admins get access, the same as the Memberships admin hidden above.
  *
- * @since TBD
+ * @since 0.6.4
  *
  * @return bool
  */
@@ -334,7 +334,7 @@ function pmpro_multisite_current_user_can_manage_network_data() {
  * Activating PMPro on a subsite gives that site's administrators the pmpro_* capabilities, and
  * PMPro's REST API and AJAX handlers check those to read orders or change memberships.
  *
- * @since TBD
+ * @since 0.6.4
  *
  * @param string[] $caps Primitive capabilities required.
  * @param string   $cap  Capability being checked.
@@ -354,7 +354,7 @@ add_filter( 'map_meta_cap', 'pmpro_multisite_map_pmpro_capabilities', 10, 2 );
  *
  * Other PMPro routes check pmpro_* capabilities, which are mapped above.
  *
- * @since TBD
+ * @since 0.6.4
  *
  * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
  * @param array                                            $handler  Route handler used for the request.
@@ -378,7 +378,7 @@ add_filter( 'rest_request_before_callbacks', 'pmpro_multisite_block_network_data
 /**
  * Block PMPro AJAX actions that also accept manage_options and read or change network data.
  *
- * @since TBD
+ * @since 0.6.4
  */
 function pmpro_multisite_block_network_data_ajax() {
 	if ( pmpro_multisite_current_user_can_manage_network_data() ) {
@@ -395,7 +395,7 @@ unset( $pmpro_multisite_ajax_action );
 /**
  * Require network data access for PMPro's Abilities API abilities, which also accept manage_options.
  *
- * @since TBD
+ * @since 0.6.4
  *
  * @param array  $args Ability arguments.
  * @param string $name Ability name.
@@ -425,7 +425,7 @@ add_filter( 'wp_register_ability_args', 'pmpro_multisite_restrict_pmpro_abilitie
  * They also accept manage_options and return membership data for any user ID. They log the
  * user in themselves, so there is no current user to check here. Use the source site instead.
  *
- * @since TBD
+ * @since 0.6.4
  *
  * @param array $methods XML-RPC methods.
  * @return array
@@ -447,7 +447,7 @@ add_filter( 'xmlrpc_methods', 'pmpro_multisite_remove_pmpro_xmlrpc_methods', 20 
  * That menu is hidden above, but Add Ons still register pages under it that can be opened by
  * URL, and some only check manage_options before changing network data.
  *
- * @since TBD
+ * @since 0.6.4
  */
 function pmpro_multisite_block_pmpro_admin_pages() {
 	global $plugin_page, $submenu;
