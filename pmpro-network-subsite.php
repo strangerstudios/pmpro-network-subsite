@@ -385,9 +385,7 @@ function pmpro_multisite_pmpro_url( $url, $page, $querystring, $scheme ) {
 
 			// Keep the query string passed to pmpro_url() (e.g. the checkout level), as core does.
 			parse_str( (string) $querystring, $query_args );
-			if ( ! empty( $query_args ) ) {
-				$url = esc_url_raw( add_query_arg( $query_args, $url ) );
-			}
+			$url = esc_url_raw( add_query_arg( $query_args, $url ) );
 		}
 	}
 	return $url;
