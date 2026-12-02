@@ -283,6 +283,13 @@ function pmpro_multisite_membership_init() {
 	remove_action( 'show_user_profile', 'pmpro_membership_level_profile_fields' );
 	remove_action( 'edit_user_profile', 'pmpro_membership_level_profile_fields' );
 	remove_action( 'profile_update', 'pmpro_membership_level_profile_fields_update' );
+	remove_action( 'show_user_profile', 'pmpro_membership_levels_table_on_profile' );
+	remove_action( 'edit_user_profile', 'pmpro_membership_levels_table_on_profile' );
+	remove_action( 'show_user_profile', 'pmpro_add_edit_member_link_on_profile' );
+	remove_action( 'edit_user_profile', 'pmpro_add_edit_member_link_on_profile' );
+
+	// remove the Edit Member link from the Users list, since that page isn't registered on subsites
+	remove_filter( 'user_row_actions', 'pmpro_users_action_links', 10 );
 
 	// update wpdb tables again
 	global $wpdb;
