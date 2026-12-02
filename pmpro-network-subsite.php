@@ -279,6 +279,11 @@ function pmpro_multisite_membership_init() {
 	remove_action( 'admin_menu', 'pmpro_add_pages' );
 	remove_action( 'admin_bar_menu', 'pmpro_admin_bar_menu' );
 
+	// pmpro_* capabilities are mapped to network admin on this site, so don't keep re-adding them to the administrator role.
+	if ( ! pmpro_multisite_is_source_site() ) {
+		remove_action( 'admin_init', 'pmpro_check_admin_capabilities', 5 );
+	}
+
 	// remove membership level from edit users page
 	remove_action( 'show_user_profile', 'pmpro_membership_level_profile_fields' );
 	remove_action( 'edit_user_profile', 'pmpro_membership_level_profile_fields' );
@@ -375,7 +380,7 @@ function pmpro_multisite_block_network_data_ajax() {
 
 	wp_die( esc_html__( 'You do not have permissions to perform this action.', 'pmpro-network-subsite' ), '', array( 'response' => 403 ) );
 }
-foreach ( array( 'pmpro_get_order_json', 'pmpro_orders_print_view', 'sales_report_csv', 'membership_stats_csv', 'login_report_csv', 'pmpro_update_level_group_order' ) as $pmpro_multisite_ajax_action ) {
+foreach ( array( 'pmpro_get_order_json', 'pmpro_orders_print_view', 'sales_report_csv', 'membership_stats_csv', 'login_report_csv', 'pmpro_update_level_group_order', 'pmpro_updates' ) as $pmpro_multisite_ajax_action ) {
 	add_action( 'wp_ajax_' . $pmpro_multisite_ajax_action, 'pmpro_multisite_block_network_data_ajax', 1 );
 }
 unset( $pmpro_multisite_ajax_action );
@@ -690,14 +695,12 @@ function pmpro_multisite_get_main_site_ID() {
 		$prefix = pmpro_multisite_membership_get_main_db_prefix();
 		$main_site_id = 0;
 		
-		// Loop through the sites to get the main site ID we're referencing.
-		$sites = get_sites();
-		foreach( $sites as $site ) {
-			$bool_val = SUBDOMAIN_INSTALL;
-			$siteurl = $bool_val ? $site->domain : $site->domain . $site->path;
-
-			if ( $wpdb->get_blog_prefix( $site->blog_id ) === $prefix ) {
-				$main_site_id = (int) $site->blog_id;
+		// Loop through all sites (get_sites() returns only 100 by default) to find the one using the prefix.
+		$site_ids = get_sites( array( 'number' => 0, 'fields' => 'ids' ) );
+		foreach( $site_ids as $site_id ) {
+			if ( $wpdb->get_blog_prefix( $site_id ) === $prefix ) {
+				$main_site_id = (int) $site_id;
+				break;
 			}
 		}
 
