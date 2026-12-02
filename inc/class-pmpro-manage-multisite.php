@@ -79,7 +79,7 @@ class PMPro_Manage_Multisite {
 
 				if ( $main_db_prefix_valid ) {
 					update_site_option( 'pmpro_multisite_membership_main_db_prefix', $main_db_prefix );
-					delete_site_transient( 'pmpro_multisite_membership_main_site_id' ); // Clear the transient on save.
+					delete_site_transient( 'pmpro_multisite_membership_source_site_id' ); // Clear the transient on save.
 				} else {
 					$main_db_prefix_error = true;
 				}
