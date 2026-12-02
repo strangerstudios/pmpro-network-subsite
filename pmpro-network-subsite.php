@@ -394,8 +394,8 @@ add_filter( 'pmpro_url', 'pmpro_multisite_pmpro_url', 10, 4 );
  * @since 0.5
  */
 function pmpro_multisite_remove_crons() {
-	// Return early if PMPro is not active.
-	if ( ! function_exists( 'pmpro_get_crons' ) ) {
+	// Return early if PMPro is not active. Never clear the source site's crons, even if this plugin is activated there by mistake.
+	if ( ! function_exists( 'pmpro_get_crons' ) || pmpro_multisite_is_source_site() ) {
 		return;
 	}
 
