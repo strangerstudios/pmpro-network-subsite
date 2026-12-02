@@ -302,6 +302,161 @@ function pmpro_multisite_membership_init() {
 add_action( 'init', 'pmpro_multisite_membership_init', 15 );
 
 /**
+ * Check whether the current user can access the network's membership data from this site.
+ *
+ * Every site using this Add On reads and writes the source site's membership tables, so members,
+ * orders and levels belong to the whole network. On the source site, PMPro's own checks apply.
+ * On other sites, only network admins get access, the same as the Memberships admin hidden above.
+ *
+ * @since TBD
+ *
+ * @return bool
+ */
+function pmpro_multisite_current_user_can_manage_network_data() {
+	return pmpro_multisite_is_source_site() || current_user_can( 'manage_network_options' );
+}
+
+/**
+ * Require network admin for PMPro capabilities on sites other than the source site.
+ *
+ * Activating PMPro on a subsite gives that site's administrators the pmpro_* capabilities, and
+ * PMPro's REST API and AJAX handlers check those to read orders or change memberships.
+ *
+ * @since TBD
+ *
+ * @param string[] $caps Primitive capabilities required.
+ * @param string   $cap  Capability being checked.
+ * @return string[]
+ */
+function pmpro_multisite_map_pmpro_capabilities( $caps, $cap ) {
+	if ( 0 !== strpos( $cap, 'pmpro_' ) || pmpro_multisite_is_source_site() ) {
+		return $caps;
+	}
+
+	return array( 'manage_network_options' );
+}
+add_filter( 'map_meta_cap', 'pmpro_multisite_map_pmpro_capabilities', 10, 2 );
+
+/**
+ * Block PMPro REST routes that also accept manage_options, which subsite administrators have.
+ *
+ * Other PMPro routes check pmpro_* capabilities, which are mapped above.
+ *
+ * @since TBD
+ *
+ * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
+ * @param array                                            $handler  Route handler used for the request.
+ * @param WP_REST_Request                                  $request  Request used to generate the response.
+ * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed
+ */
+function pmpro_multisite_block_network_data_rest_routes( $response, $handler, $request ) {
+	$route = strtolower( $request->get_route() );
+	if ( 0 !== strpos( $route, '/pmpro/v1/export/' ) && '/pmpro/v1/quick_search' !== $route ) {
+		return $response;
+	}
+
+	if ( is_wp_error( $response ) || pmpro_multisite_current_user_can_manage_network_data() ) {
+		return $response;
+	}
+
+	return new WP_Error( 'rest_forbidden', esc_html__( 'Sorry, you are not allowed to do that.', 'pmpro-network-subsite' ), array( 'status' => rest_authorization_required_code() ) );
+}
+add_filter( 'rest_request_before_callbacks', 'pmpro_multisite_block_network_data_rest_routes', 10, 3 );
+
+/**
+ * Block PMPro AJAX actions that also accept manage_options and read or change network data.
+ *
+ * @since TBD
+ */
+function pmpro_multisite_block_network_data_ajax() {
+	if ( pmpro_multisite_current_user_can_manage_network_data() ) {
+		return;
+	}
+
+	wp_die( esc_html__( 'You do not have permissions to perform this action.', 'pmpro-network-subsite' ), '', array( 'response' => 403 ) );
+}
+foreach ( array( 'pmpro_get_order_json', 'pmpro_orders_print_view', 'sales_report_csv', 'membership_stats_csv', 'login_report_csv', 'pmpro_update_level_group_order' ) as $pmpro_multisite_ajax_action ) {
+	add_action( 'wp_ajax_' . $pmpro_multisite_ajax_action, 'pmpro_multisite_block_network_data_ajax', 1 );
+}
+unset( $pmpro_multisite_ajax_action );
+
+/**
+ * Require network data access for PMPro's Abilities API abilities, which also accept manage_options.
+ *
+ * @since TBD
+ *
+ * @param array  $args Ability arguments.
+ * @param string $name Ability name.
+ * @return array
+ */
+function pmpro_multisite_restrict_pmpro_abilities( $args, $name ) {
+	if ( 0 !== strpos( $name, 'pmpro/' ) || empty( $args['permission_callback'] ) || ! is_callable( $args['permission_callback'] ) ) {
+		return $args;
+	}
+
+	$permission_callback         = $args['permission_callback'];
+	$args['permission_callback'] = static function () use ( $permission_callback ) {
+		if ( ! pmpro_multisite_current_user_can_manage_network_data() ) {
+			return false;
+		}
+
+		return call_user_func_array( $permission_callback, func_get_args() );
+	};
+
+	return $args;
+}
+add_filter( 'wp_register_ability_args', 'pmpro_multisite_restrict_pmpro_abilities', 10, 2 );
+
+/**
+ * Remove PMPro's XML-RPC methods on sites other than the source site.
+ *
+ * They also accept manage_options and return membership data for any user ID. They log the
+ * user in themselves, so there is no current user to check here. Use the source site instead.
+ *
+ * @since TBD
+ *
+ * @param array $methods XML-RPC methods.
+ * @return array
+ */
+function pmpro_multisite_remove_pmpro_xmlrpc_methods( $methods ) {
+	if ( pmpro_multisite_is_source_site() ) {
+		return $methods;
+	}
+
+	unset( $methods['pmpro.getMembershipLevelForUser'], $methods['pmpro.hasMembershipAccess'] );
+
+	return $methods;
+}
+add_filter( 'xmlrpc_methods', 'pmpro_multisite_remove_pmpro_xmlrpc_methods', 20 );
+
+/**
+ * Block admin pages registered under PMPro's Memberships menu on sites other than the source site.
+ *
+ * That menu is hidden above, but Add Ons still register pages under it that can be opened by
+ * URL, and some only check manage_options before changing network data.
+ *
+ * @since TBD
+ */
+function pmpro_multisite_block_pmpro_admin_pages() {
+	global $plugin_page, $submenu;
+
+	if ( empty( $plugin_page ) || pmpro_multisite_current_user_can_manage_network_data() ) {
+		return;
+	}
+
+	foreach ( array( 'pmpro-dashboard', 'pmpro-membershiplevels' ) as $parent_slug ) {
+		if ( empty( $submenu[ $parent_slug ] ) ) {
+			continue;
+		}
+
+		if ( in_array( $plugin_page, wp_list_pluck( $submenu[ $parent_slug ], 2 ), true ) ) {
+			wp_die( esc_html__( 'You do not have permissions to perform this action.', 'pmpro-network-subsite' ), '', array( 'response' => 403 ) );
+		}
+	}
+}
+add_action( 'admin_init', 'pmpro_multisite_block_pmpro_admin_pages', 1 );
+
+/**
  * Redirect setup wizard requests to the Multisite Membership settings page.
  */
 function pmpro_multisite_redirect_from_setup_wizard() {
