@@ -288,6 +288,9 @@ function pmpro_multisite_membership_init() {
 	remove_action( 'show_user_profile', 'pmpro_add_edit_member_link_on_profile' );
 	remove_action( 'edit_user_profile', 'pmpro_add_edit_member_link_on_profile' );
 
+	// remove the Edit Member link from the Users list, since that page isn't registered on subsites
+	remove_filter( 'user_row_actions', 'pmpro_users_action_links', 10 );
+
 	// update wpdb tables again
 	global $wpdb;
 	$wpdb->pmpro_memberships_users = pmpro_multisite_membership_get_main_db_prefix() . 'pmpro_memberships_users';
