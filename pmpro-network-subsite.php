@@ -683,6 +683,66 @@ function pmpro_multisite_clear_recurring_tasks() {
 add_action( 'action_scheduler_init', 'pmpro_multisite_clear_recurring_tasks', 20 );
 
 /**
+ * Remove PMPro's Membership Health checks from Site Health on subsites.
+ *
+ * Subsites read the source site's membership, order and subscription tables, so their checks
+ * report the source site's problems and link to PMPro admin pages that subsites don't have.
+ * The source site runs the checks for the network.
+ *
+ * @since TBD
+ *
+ * @param array $tests The Site Health tests.
+ * @return array
+ */
+function pmpro_multisite_remove_health_check_tests( $tests ) {
+	if ( pmpro_multisite_is_source_site() || empty( $tests['direct'] ) ) {
+		return $tests;
+	}
+
+	foreach ( array_keys( $tests['direct'] ) as $test ) {
+		if ( 0 === strpos( $test, 'pmpro-health-' ) ) {
+			unset( $tests['direct'][ $test ] );
+		}
+	}
+
+	return $tests;
+}
+add_filter( 'site_status_tests', 'pmpro_multisite_remove_health_check_tests', 20 );
+
+/**
+ * Remove the Membership Health summary from the Site Health Info tab on subsites.
+ *
+ * @since TBD
+ *
+ * @param array $info The Site Health information.
+ * @return array
+ */
+function pmpro_multisite_remove_health_check_info( $info ) {
+	if ( ! pmpro_multisite_is_source_site() ) {
+		unset( $info['pmpro']['fields']['pmpro-health-checks'] );
+	}
+
+	return $info;
+}
+add_filter( 'debug_information', 'pmpro_multisite_remove_health_check_info', 20 );
+
+/**
+ * Don't send the Membership Health problem email from subsites.
+ *
+ * The source site sends it for the network. Without this, a subsite admin could be emailed
+ * about the source site's problems.
+ *
+ * @since TBD
+ *
+ * @param mixed $disabled False to use the saved setting.
+ * @return mixed
+ */
+function pmpro_multisite_disable_health_check_email( $disabled ) {
+	return pmpro_multisite_is_source_site() ? $disabled : 'true';
+}
+add_filter( 'pre_option_pmpro_email_health_check_admin_disabled', 'pmpro_multisite_disable_health_check_email' );
+
+/**
  * Reactivate PMPro cron jobs when this plugin is deactivated.
  * @since 0.5
  */
